@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Exam System</title>
+    <style>
+       body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            text-align: center;
+            color: #0056b3;
+        }
+        .form-section {
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+        input[type="text"], input[type="number"], button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #0056b3;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #004494;
+        }
+        .question {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        .question strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .result-section {
+            text-align: center;
+        }
+        .switch-button {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            background-color: #28a745;
+        }
+        .switch-button:hover {
+            background-color: #218838;
+        }
+        .delete-button {
+            background-color: #dc3545;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        .delete-button:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="adminSection" class="form-section">
+            <h2>Admin Interface</h2>
+            <form id="adminForm">
+                <label for="adminQuestion">Question:</label>
+                <input type="text" id="adminQuestion" required>
+                <label for="adminOption1">Option 1:</label>
+                <input type="text" id="adminOption1" required>
+                <label for="adminOption2">Option 2:</label>
+                <input type="text" id="adminOption2" required>
+                <label for="adminOption3">Option 3:</label>
+                <input type="text" id="adminOption3" required>
+                <label for="adminOption4">Option 4:</label>
+                <input type="text" id="adminOption4" required>
+                <label for="adminCorrectOption">Correct Option (1-4):</label>
+                <input type="number" id="adminCorrectOption" min="1" max="4" required>
+                <button type="submit">Add Question</button>
+            </form>
+            <button class="switch-button" onclick="switchToStudent()">Switch to Student Interface</button>
+            <div id="adminQuestionsList"></div>
+        </div>
+        <div id="studentSection" class="form-section" style="display: none;">
+            <h2>Student Interface</h2>
+            <form id="studentForm">
+                <div id="studentQuestionsContainer"></div>
+                <button type="submit">Submit Exam</button>
+            </form>
+            <div id="studentResult" class="result-section"></div>
+        </div>
+    </div>
+
+    <script>
+       
+        class Question {
+            constructor(questionText, options, correctOption) {
+                this.questionText = questionText;
+                this.options = options;
+                this.correctOption = correctOption;
+            }
+
+            checkAnswer(selectedOption) {
+                return selectedOption === this.correctOption;
+            }
+        }
+
+       
+        class MCQ extends Question {
+            constructor(questionText, options, correctOption) {
+             
+                super(questionText, options, correctOption);
+            }
+
+   
+        }
+
+        let questions = JSON.parse(localStorage.getItem('questions')) || [];
+
+        const adminForm = document.getElementById('adminForm');
+        const adminQuestionsList = document.getElementById('adminQuestionsList');
+        const studentQuestionsContainer = document.getElementById('studentQuestionsContainer');
+        const studentForm = document.getElementById('studentForm');
+        const studentResult = document.getElementById('studentResult');
+
+        adminForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const questionText = document.getElementById('adminQuestion').value;
+            const options = [
+                document.getElementById('adminOption1').value,
+                document.getElementById('adminOption2').value,
+                document.getElementById('adminOption3').value,
+                document.getElementById('adminOption4').value
+            ];
+            const correctOption = parseInt(document.getElementById('adminCorrectOption').value);
+
+            const question = new MCQ(questionText, options, correctOption);
+
+
+            questions.push(question);
+            localStorage.setItem('questions', JSON.stringify(questions));
+            alert('Question added successfully!');
+            adminForm.reset();
+            displayAdminQuestions();
+        });
+
+        function displayAdminQuestions() {
+            adminQuestionsList.innerHTML = '<h2>Questions</h2>';
+            questions.forEach((q, index) => {
+                adminQuestionsList.innerHTML += `<div>
+                    <div class="question">
+                        <strong>Question ${index + 1}:</strong> ${q.questionText}<br>
+                        Options:<br>
+                        1. ${q.options[0]}<br>
+                        2. ${q.options[1]}<br>
+                        3. ${q.options[2]}<br>
+                        4. ${q.options[3]}<br>
+                        Correct Option: ${q.correctOption}<br><br>
+                        <button class="delete-button" onclick="deleteQuestion(${index})">Delete</button>
+                    </div>
+                </div>`;
+            });
+        }
+
+        function deleteQuestion(index) {
+            const confirmDelete = confirm("Are you sure you want to delete this question?");
+            if (confirmDelete) {
+                questions.splice(index, 1); 
+                localStorage.setItem('questions', JSON.stringify(questions));  
+                displayAdminQuestions(); 
+            }
+        }
+
+
+        function displayStudentQuestions() {
+            studentQuestionsContainer.innerHTML = '';
+            questions.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.classList.add('question');
+                questionDiv.innerHTML = `<strong>Question ${index + 1}:</strong> ${q.questionText}<br>
+                    <input type="radio" name="question${index}" value="1"> ${q.options[0]}<br>
+                    <input type="radio" name="question${index}" value="2"> ${q.options[1]}<br>
+                    <input type="radio" name="question${index}" value="3"> ${q.options[2]}<br>
+                    <input type="radio" name="question${index}" value="4"> ${q.options[3]}<br>`;
+                studentQuestionsContainer.appendChild(questionDiv);
+            });
+        }
+
+        studentForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            let score = 0;
+            questions.forEach((q, index) => {
+                const selectedOption = document.querySelector(`input[name="question${index}"]:checked`);
+                if (selectedOption && q.checkAnswer(parseInt(selectedOption.value))) {
+                    score++;
+                }
+            });
+
+            studentResult.innerHTML = `<h2>Your Score: ${score}/${questions.length}</h2>`;
+        });
+        function switchToStudent() {
+            document.getElementById('adminSection').style.display = 'none';
+            document.getElementById('studentSection').style.display = 'block';
+            displayStudentQuestions();
+        }
+        displayAdminQuestions();
+    </script>
+</body>
+</html>
